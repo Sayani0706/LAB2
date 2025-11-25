@@ -1,120 +1,120 @@
-#Pipeline Architecture
-Open-Meteo API  
-      ↓
-Airflow ETL (Extract → Transform → Load)
-      ↓
-Snowflake: RAW.WEATHER_HOURLY
-      ↓
-dbt ELT (staging → fact → analytics → snapshot)
-      ↓
-Snowflake: ANALYTICS.FCT_WEATHER_DAY
-           ANALYTICS.DAILY_METRICS
-           ANALYTICS.DAILY_MAX_SNAPSHOT
-      ↓
-CSV Export → Tableau Public Dashboard
+# README
 
-#Project Structure
-Airflow_dbt/
-│
-├── dags/
-│   ├── etl_openmeteo_weather.py
-│   └── dbt_weather_dag.py
-│
-├── dbt/
-│   ├── models/
-│   │   ├── staging/stg_weather_hourly.sql
-│   │   ├── marts/fct_weather_day.sql
-│   │   ├── marts/daily_metrics.sql
-│   │   ├── schema.yml
-│   │   └── sources.yml
-│   ├── snapshots/daily_max_snapshot.sql
-│   ├── dbt_project.yml
-│   └── profiles.yml
-│
-├── docker-compose.yml
-├── Dockerfile
-├── .gitignore
-└── README.md
+## Lab 2 – End-to-End Data Pipeline (Airflow, Snowflake, dbt, Tableau
 
-#Dataset Source
-https://archive-api.open-meteo.com/v1/archive
-?latitude=52.52
-&longitude=13.41
-&start_date=2025-11-08
-&end_date=2025-11-22
-&hourly=temperature_2m
+This project implements a simple end-to-end data pipeline using:
 
-#Data collected:
-Timestamp (ts)
-Hourly temperature (temperature_2m)
-Lat/Lon/Timezone metadata
+- **Airflow** for ETL  
+- **Snowflake** for storage  
+- **dbt** for ELT transformations  
+- **Tableau Public** for visualization  
 
-1. ETL Pipeline (Airflow)
-DAG: etl_openmeteo_weather.py
-Steps Performed
-Extract
-API call to Open-Meteo for historical hourly weather
-JSON parsed into DataFrame
-Timestamp converted to XCom-safe strings
-Transform
-Flatten arrays into rows
-Add lat/lon/timezone
-Select required fields
-Load
-Connect to Snowflake using SnowflakeHook
-Load data into: RAW.WEATHER_HOURLY
+The dataset used is **historical weather data** from the **Open-Meteo API**, specifically hourly temperature readings for Berlin.
 
-Idempotent via transaction:
-BEGIN
-TRUNCATE
-INSERT
-COMMIT
-ROLLBACK on error
-Trigger
-ETL DAG automatically triggers dbt DAG (dbt_weather_dag)
-Outcome
-Fresh, clean raw weather data stored in Snowflake RAW layer.
+---
 
-2. ELT Pipeline (dbt)
-dbt DAG: dbt_weather_dag.py
-Automatically runs:
-dbt run
-dbt test
-dbt snapshot
-Models
-✔ Staging (stg_weather_hourly.sql)
-Convert hourly weather to clean schema
-Extract date/hour fields
-Standardize naming and types
-✔ Fact (fct_weather_day.sql)
-Aggregates hourly data → daily metrics:
-avg temperature
-max temperature
-min temperature
-✔ Analytics (daily_metrics.sql)
-Adds:
-7-day moving average (avg_temp_ma7)
-Additional analytic metrics
-✔ Snapshot (daily_max_snapshot.sql)
-Tracks evolving daily max temperature.
-#Tests (schema.yml)
-not_null
-unique
-accepted_values
-source tests
+## 1. ETL (Airflow)
 
-#Output Tables
+**DAG:** `etl_openmeteo_weather.py`
+
+**Steps performed:**
+1. **Extract** hourly weather data from the Open-Meteo API  
+2. **Transform** JSON response into structured rows  
+3. **Load** cleaned data into:
+   ```
+   RAW.WEATHER_HOURLY
+   ```
+4. Uses SQL transaction (BEGIN, TRUNCATE, INSERT, COMMIT) for idempotent loading  
+5. Triggers the dbt ELT DAG after completion  
+
+---
+
+## 2. ELT (dbt)
+
+**DAG:** `dbt_weather_dag.py`
+
+dbt models created:
+
+- `stg_weather_hourly.sql` – staging table  
+- `fct_weather_day.sql` – daily aggregated fact table  
+- `daily_metrics.sql` – 7-day moving average table  
+- `daily_max_snapshot.sql` – snapshot for slowly changing values
+
+**Output tables:**
+```
 ANALYTICS.FCT_WEATHER_DAY
 ANALYTICS.DAILY_METRICS
 ANALYTICS.DAILY_MAX_SNAPSHOT
+```
 
-3. Visualization (Tableau Public)
-Since Tableau Public cannot connect to Snowflake directly, CSV exports were created:
-FCT_WEATHER_DAY.csv
-DAILY_METRICS.csv
-Dashboards Built
-✔ Line Chart — Daily Average Temperature
-✔ Bar Chart — Min vs Max Temperature
-✔ Pie Chart — Temperature Category Distribution
-Outcome
-Interactive BI dashboard meeting lab visualization requirements.
+dbt tests (unique, not_null, accepted_values) all passed.
+
+---
+
+## 3. Visualization (Tableau Public)
+
+Since Tableau Public cannot connect directly to Snowflake, the following tables were exported as CSV:
+- `FCT_WEATHER_DAY`
+- `DAILY_METRICS`
+
+Dashboard includes:
+- Daily average temperature (line chart)  
+- 7-day moving average (line chart)  
+- Min vs Max temperature per day (bar chart)  
+- Temperature category distribution (pie chart)  
+- Date range filter  
+
+---
+
+## 4. Project Structure
+
+```
+Airflow_dbt/
+├── dags/
+│   ├── etl_openmeteo_weather.py
+│   └── dbt_weather_dag.py
+├── dbt/
+│   ├── models/
+│   ├── snapshots/
+│   ├── dbt_project.yml
+│   └── profiles.yml
+├── docker-compose.yml
+├── Dockerfile
+└── README.md
+```
+
+---
+
+## 5. How to Run
+
+**Start Airflow + Scheduler**
+```
+docker compose up airflow-init
+docker compose up -d
+```
+
+In Airflow UI:
+1. Trigger `etl_openmeteo_weather`
+2. dbt pipeline runs automatically (`dbt_weather_dag`)
+
+**Run dbt manually (optional):**
+```
+docker compose exec airflow-webserver bash
+cd /opt/airflow/dbt
+dbt run
+dbt test
+dbt snapshot
+```
+
+---
+
+## 6. Final Result
+
+A working modern data pipeline:
+
+- Automated ETL ingestion  
+- Clean analytics tables in Snowflake  
+- Tested & modeled with dbt  
+- Visualized with Tableau  
+
+This completes all Lab 2 requirements.
