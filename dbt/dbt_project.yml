@@ -1,0 +1,25 @@
+name: "weather_dbt"
+version: "1.0"
+config-version: 2
+
+profile: "weather_profile"
+
+# Project paths
+model-paths: ["models"]
+snapshot-paths: ["snapshots"]
+test-paths: ["tests"]          # ✅ singular key (not "tests-paths")
+analysis-paths: ["analyses"]
+macro-paths: ["macros"]        # optional; safe to keep
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  weather_dbt:
+    # default for the whole project
+    +materialized: view
+
+    staging:
+      +materialized: view
+
+    marts:
+      +materialized: table

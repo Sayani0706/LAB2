@@ -1,0 +1,15 @@
+weather_profile:
+  target: prod
+  outputs:
+    prod:
+      type: snowflake
+      account: "{{ env_var('DBT_ACCOUNT') }}"          # e.g. sfedu02-vb17920
+      user: "{{ env_var('DBT_USER') }}"                # e.g. GORILLA
+      password: "{{ env_var('DBT_PASSWORD') }}"
+      role: "{{ env_var('DBT_ROLE') }}"                # e.g. TRAINING_ROLE
+      warehouse: "{{ env_var('DBT_WAREHOUSE') }}"      # e.g. GORILLA_WH_XSMALL
+      database: "{{ env_var('DBT_DATABASE') }}"        # e.g. USER_DB_GORILLA
+      schema: "{{ env_var('DBT_SCHEMA', 'ANALYTICS') }}"  # default to ANALYTICS if not set
+      threads: 4
+      client_session_keep_alive: true
+      query_tag: "dbt_weather_lab"

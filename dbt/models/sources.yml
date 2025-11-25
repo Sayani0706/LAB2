@@ -1,0 +1,7 @@
+version: 2
+sources:
+  - name: raw_weather
+    database: "{{ env_var('DBT_DATABASE') }}"
+    schema: RAW
+    tables:
+      - name: weather_hourly

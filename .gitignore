@@ -1,0 +1,16 @@
+# OS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+
+# Airflow logs
+logs/
+
+# dbt
+dbt/target/
+dbt/dbt_modules/
+
+# Docker
+*.log
